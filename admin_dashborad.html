@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard - R & B School</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>Admin Dashboard - R & B School</header>
+
+<div class="container">
+
+  <!-- Student Form -->
+  <div class="box">
+    <h3>Add / Update Student</h3>
+    <input type="text" id="studentName" placeholder="Student Name"><br>
+    <input type="text" id="studentID" placeholder="School ID"><br>
+    <input type="email" id="studentEmail" placeholder="Email"><br>
+    <input type="password" id="studentPassword" placeholder="Password"><br>
+    <input type="text" id="studentClass" placeholder="Class"><br>
+    <input type="text" id="studentRoll" placeholder="Roll Number"><br>
+    <input type="text" id="studentAttendance" placeholder="Attendance"><br>
+    <input type="text" id="studentFees" placeholder="Fees Status"><br>
+    <input type="text" id="studentHoliday" placeholder="Next Holiday"><br>
+    <button onclick="addStudent()">Save / Update Student</button>
+  </div>
+
+  <!-- Principal Message -->
+  <div class="box">
+    <h3>Update Principal Message</h3>
+    <input type="text" id="principalMessageInput" placeholder="Principal Message"><br>
+    <button onclick="updatePrincipal()">Update</button>
+  </div>
+
+  <!-- Teacher List -->
+  <div class="box">
+    <h3>Teacher List</h3>
+    <input type="text" id="teacherName" placeholder="Teacher Name"><br>
+    <input type="text" id="teacherSubject" placeholder="Subject"><br>
+    <button onclick="addTeacher()">Add Teacher</button>
+    <ul id="teachersListAdmin"></ul>
+  </div>
+
+  <button onclick="logout()">Logout</button>
+</div>
+
+<script type="module">
+import { db } from './firebase.js';
+import { doc, setDoc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+const adminID = localStorage.getItem('adminID');
+if(!adminID) window.location.href = "admin_login.html";
+
+async function addStudent(){
+  const id = document.getElementById('studentID').value.trim();
+  if(!id) return alert("Enter Student ID!");
+  await setDoc(doc(db, "students", id), {
+    name: document.getElementById('studentName').value,
+    email: document.getElementById('studentEmail').value,
+    password: document.getElementById('studentPassword').value,
+    class: document.getElementById('studentClass').value,
+    roll: document.getElementById('studentRoll').value,
+    attendance: document.getElementById('studentAttendance').value,
+    fee_status: document.getElementById('studentFees').value,
+    holiday: document.getElementById('studentHoliday').value
+  });
+  alert("Student saved/updated!");
+}
+
+async function updatePrincipal(){
+  const message = document.getElementById('principalMessageInput').value;
+  if(!message) return;
+  await setDoc(doc(db,"principal","main"),{message:message});
+  alert("Principal message updated!");
+}
+
+async function addTeacher(){
+  const name = document.getElementById('teacherName').value;
+  const subject = document.getElementById('teacherSubject').value;
+  if(!name || !subject) return;
+  const id = name.replace(/\s/g,'_')+Date.now();
+  await setDoc(doc(db,"teachers",id),{name:name,subject:subject});
+  alert("Teacher added!");
+  loadTeachers();
+}
+
+async function loadTeachers(){
+  const teachersSnap = await getDocs(collection(db,"teachers"));
+  const ul = document.getElementById('teachersListAdmin');
+  ul.innerHTML = '';
+  teachersSnap.forEach(doc=>{
+    const li = document.createElement('li');
+    li.textContent = doc.data().name+" ("+doc.data().subject+")";
+    ul.appendChild(li);
+  });
+}
+
+loadTeachers();
+
+function logout(){
+  localStorage.removeItem('adminID');
+  window.location.href="admin_login.html";
+}
+</script>
+
+</body>
+</html>
